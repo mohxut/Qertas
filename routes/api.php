@@ -12,4 +12,8 @@ Route::middleware('auth:sanctum')->group(function () {
         return $request->user();
     });
     Route::post('/logout', [AuthController::class, 'logout']);
+    // تجريبي
+Route::get('/owner-test', function () {
+    return response()->json(['message' => 'Welcome owner']);
+})->middleware('owner');
 });
