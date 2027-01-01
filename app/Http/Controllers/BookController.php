@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreBookRequest;
 use App\Models\Book;
+use App\Models\Category;
 
 class BookController extends Controller
 {
@@ -16,4 +17,16 @@ class BookController extends Controller
             'book' => $book->load('category'),
         ], 201);
     }
+
+    public function booksByCategory(Category $category)
+{
+    $books = $category->books()
+        ->where('quantity', '>', 0)
+        ->get();
+
+    return response()->json([
+        'category' => $category->name,
+        'books' => $books
+    ]);
+}
 }
