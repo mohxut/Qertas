@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\UpdateOrderStatusRequest;
 use App\Http\Requests\UpdatePaymentStatusRequest;
 use App\Models\Order;
+use Illuminate\Support\Facades\DB;
 
 class OwnerOrderController extends Controller
 {
@@ -21,13 +22,26 @@ class OwnerOrderController extends Controller
     {
         $status = $request->validated()['status'];
 
-        // TODO: لما B يخلص OrderService::markAsSent استبدل السطر الجاي بـ:
-        // if ($status === 'sent') { app(OrderService::class)->markAsSent($order); } else { ... }
-        $order->update(['status' => $status]);
+        DB::transaction(function () use ($order, $status) {
+            $locked = Order::lockForUpdate()->findOrFail($order->id);
+
+            $allowed = ['preparing' => 'sent', 'sent' => 'received'];
+            abort_if(($allowed[$locked->status] ?? null) !== $status, 422, 'Invalid status change.');
+
+            if ($status === 'sent') {
+                foreach ($locked->books()->lockForUpdate()->get() as $book) {
+                    abort_if($book->quantity < $book->pivot->quantity, 422, "Not enough copies of {$book->name}.");
+
+                    $book->decrement('quantity', $book->pivot->quantity);
+                }
+            }
+
+            $locked->update(['status' => $status]);
+        });
 
         return response()->json([
             'message' => 'Order status updated',
-            'order' => $order->load(['user:id,name,phone', 'books']),
+            'order' => $order->fresh()->load(['user:id,name,phone', 'books']),
         ]);
     }
 

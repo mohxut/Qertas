@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreOrderRequest;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class OrderController extends Controller
@@ -30,5 +31,12 @@ class OrderController extends Controller
         return response()->json([
             'order' => $order->refresh()->load('books'),
         ], 201);
+    }
+
+    public function index(Request $request)
+    {
+        $orders = $request->user()->orders()->with('books')->latest()->get();
+
+        return response()->json(['orders' => $orders]);
     }
 }
