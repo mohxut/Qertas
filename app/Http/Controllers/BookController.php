@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreBookRequest;
 use App\Models\Book;
 use App\Models\Category;
+use App\Http\Requests\SearchRequest;
 
 class BookController extends Controller
 {
@@ -27,6 +28,24 @@ class BookController extends Controller
     return response()->json([
         'category' => $category->name,
         'books' => $books
+    ]);
+}
+
+public function search(SearchRequest $request)
+{
+    $q = $request->validated()['q'];
+
+    $books = Book::with('category')
+        ->where('name', 'like', "%$q%")
+        ->orWhere('author', 'like', "%$q%")
+        ->orWhereHas('category', fn ($query) => $query->where('name', 'like', "%$q%"))
+        ->get();
+
+    $categories = Category::where('name', 'like', "%$q%")->get(['id', 'name']);
+
+    return response()->json([
+        'books' => $books,
+        'categories' => $categories,
     ]);
 }
 }
