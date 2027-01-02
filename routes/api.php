@@ -22,6 +22,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/search', [BookController::class, 'search']);
 
+    Route::get('/books/{book}', [BookController::class, 'show']);
+
     // للمالك فقط
     Route::middleware('owner')->group(function () {
         Route::post('/books', [BookController::class, 'store']);

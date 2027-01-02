@@ -20,32 +20,40 @@ class BookController extends Controller
     }
 
     public function booksByCategory(Category $category)
-{
-    $books = $category->books()
-        ->where('quantity', '>', 0)
-        ->get();
+    {
+        $books = $category->books()
+            ->where('quantity', '>', 0)
+            ->get();
 
-    return response()->json([
-        'category' => $category->name,
-        'books' => $books
-    ]);
-}
+        return response()->json([
+            'category' => $category->name,
+            'books' => $books
+        ]);
+    }
 
-public function search(SearchRequest $request)
-{
-    $q = $request->validated()['q'];
+    public function search(SearchRequest $request)
+    {
+        $q = $request->validated()['q'];
 
-    $books = Book::with('category')
-        ->where('name', 'like', "%$q%")
-        ->orWhere('author', 'like', "%$q%")
-        ->orWhereHas('category', fn ($query) => $query->where('name', 'like', "%$q%"))
-        ->get();
+        $books = Book::with('category')
+            ->where('name', 'like', "%$q%")
+            ->orWhere('author', 'like', "%$q%")
+            ->orWhereHas('category', fn($query) => $query->where('name', 'like', "%$q%"))
+            ->get();
 
-    $categories = Category::where('name', 'like', "%$q%")->get(['id', 'name']);
+        $categories = Category::where('name', 'like', "%$q%")->get(['id', 'name']);
 
-    return response()->json([
-        'books' => $books,
-        'categories' => $categories,
-    ]);
-}
+        return response()->json([
+            'books' => $books,
+            'categories' => $categories,
+        ]);
+    }
+
+    public function show(Book $book)
+    {
+        return response()->json([
+            'book' => $book->load('category'),
+        ]);
+    }
+    
 }
